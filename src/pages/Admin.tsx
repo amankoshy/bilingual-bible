@@ -93,7 +93,8 @@ function parseEnglishBible(content: string): ParsedVerse[] {
   const lines = content.split("\n");
   
   let currentBook = "";
-  let currentChapter = 1;
+  let currentChapter = 0;
+  let lastVerseNum = 0;
   
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
@@ -101,40 +102,63 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     
     // Skip header lines
     if (trimmed.includes("The Amplified Bible")) continue;
+    if (trimmed === "The Old Testament" || trimmed === "The New Testament") continue;
     
     // Check if this line is a book name
     const matchedBook = ENGLISH_BOOKS.find(book => trimmed === book);
     if (matchedBook) {
       currentBook = matchedBook;
-      currentChapter = 1;
+      currentChapter = 0;
+      lastVerseNum = 0;
       continue;
     }
     
     if (!currentBook) continue;
     
-    // Parse verse - format is "1IN THE beginning..." or "2The earth..."
+    // Parse verse - format is "{number}{text}"
     const verseMatch = trimmed.match(/^(\d+)(.+)/);
     if (verseMatch) {
-      const verseNum = parseInt(verseMatch[1], 10);
+      const num = parseInt(verseMatch[1], 10);
       const text = verseMatch[2].trim();
       
-      // Detect chapter transitions: if verse 1 appears after verses > 10
-      if (verseNum === 1 && verses.length > 0) {
-        const lastVerse = verses[verses.length - 1];
-        if (lastVerse.book === currentBook && lastVerse.verse_number > 10) {
-          currentChapter++;
-        }
-      }
-      
-      // Skip if text is too short (likely parsing error)
+      // Skip if text is too short
       if (text.length < 10) continue;
       
-      verses.push({
-        book: currentBook,
-        chapter: currentChapter,
-        verse_number: verseNum,
-        text: text,
-      });
+      // Determine if this is a chapter marker or verse
+      // Chapter marker: when num equals currentChapter + 1 AND we just finished a chapter (lastVerseNum > 1)
+      // OR when this is the first verse of a book (currentChapter === 0)
+      
+      if (currentChapter === 0) {
+        // First line after book name - this is chapter 1, verse 1
+        currentChapter = num; // Should be 1
+        lastVerseNum = 1;
+        verses.push({
+          book: currentBook,
+          chapter: currentChapter,
+          verse_number: 1,
+          text: text,
+        });
+      } else if (num === currentChapter + 1 && lastVerseNum > 5) {
+        // New chapter detected - num is the chapter number, not verse
+        // E.g., after verse 31 of chapter 1, we see "2THUS..." which starts chapter 2
+        currentChapter = num;
+        lastVerseNum = 1;
+        verses.push({
+          book: currentBook,
+          chapter: currentChapter,
+          verse_number: 1,
+          text: text,
+        });
+      } else {
+        // Regular verse number
+        lastVerseNum = num;
+        verses.push({
+          book: currentBook,
+          chapter: currentChapter,
+          verse_number: num,
+          text: text,
+        });
+      }
     }
   }
   
@@ -382,6 +406,7 @@ export default function Admin() {
                 onClick={handleAutoImport}
                 disabled={isImporting}
                 className="flex-1"
+                data-import-btn
               >
                 {isImporting ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
