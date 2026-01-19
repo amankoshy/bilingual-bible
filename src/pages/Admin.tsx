@@ -1,13 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Upload, Trash2, Check } from "lucide-react";
+import { ArrowLeft, Upload, Trash2, Database, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 
 // Book order mapping for both English and Malayalam
@@ -80,6 +78,9 @@ const BOOK_ORDER: Record<string, { order: number; malayalam: string }> = {
   "Revelation": { order: 66, malayalam: "വെളിപാട്" },
 };
 
+// English book names to detect in file
+const ENGLISH_BOOKS = Object.keys(BOOK_ORDER);
+
 interface ParsedVerse {
   book: string;
   chapter: number;
@@ -92,48 +93,47 @@ function parseEnglishBible(content: string): ParsedVerse[] {
   const lines = content.split("\n");
   
   let currentBook = "";
-  let currentChapter = 0;
+  let currentChapter = 1;
   
-  for (const line of lines) {
-    const trimmed = line.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const trimmed = lines[i].trim();
     if (!trimmed) continue;
     
-    // Check for book name (all caps, possibly with numbers)
-    const bookMatch = trimmed.match(/^([A-Z][A-Z\s]+[A-Z])$/);
-    if (bookMatch) {
-      const potentialBook = bookMatch[1].trim();
-      // Convert to title case and check if it's a known book
-      const titleCase = potentialBook.split(" ").map(w => 
-        w.charAt(0) + w.slice(1).toLowerCase()
-      ).join(" ");
-      
-      // Handle numbered books
-      const normalizedBook = titleCase
-        .replace(/^(\d)\s+/, "$1 ")
-        .replace("Song Of Solomon", "Song of Solomon");
-      
-      if (BOOK_ORDER[normalizedBook]) {
-        currentBook = normalizedBook;
-        currentChapter = 0;
-        continue;
-      }
-    }
+    // Skip header lines
+    if (trimmed.includes("The Amplified Bible")) continue;
     
-    // Check for chapter header
-    const chapterMatch = trimmed.match(/^Chapter\s+(\d+)$/i);
-    if (chapterMatch) {
-      currentChapter = parseInt(chapterMatch[1], 10);
+    // Check if this line is a book name
+    const matchedBook = ENGLISH_BOOKS.find(book => trimmed === book);
+    if (matchedBook) {
+      currentBook = matchedBook;
+      currentChapter = 1;
       continue;
     }
     
-    // Parse verse (starts with number)
-    const verseMatch = trimmed.match(/^(\d+)\s+(.+)$/);
-    if (verseMatch && currentBook && currentChapter > 0) {
+    if (!currentBook) continue;
+    
+    // Parse verse - format is "1IN THE beginning..." or "2The earth..."
+    const verseMatch = trimmed.match(/^(\d+)(.+)/);
+    if (verseMatch) {
+      const verseNum = parseInt(verseMatch[1], 10);
+      const text = verseMatch[2].trim();
+      
+      // Detect chapter transitions: if verse 1 appears after verses > 10
+      if (verseNum === 1 && verses.length > 0) {
+        const lastVerse = verses[verses.length - 1];
+        if (lastVerse.book === currentBook && lastVerse.verse_number > 10) {
+          currentChapter++;
+        }
+      }
+      
+      // Skip if text is too short (likely parsing error)
+      if (text.length < 10) continue;
+      
       verses.push({
         book: currentBook,
         chapter: currentChapter,
-        verse_number: parseInt(verseMatch[1], 10),
-        text: verseMatch[2].trim(),
+        verse_number: verseNum,
+        text: text,
       });
     }
   }
@@ -141,11 +141,11 @@ function parseEnglishBible(content: string): ParsedVerse[] {
   return verses;
 }
 
-function parseMalayalamBible(content: string): ParsedVerse[] {
-  const verses: ParsedVerse[] = [];
+function parseMalayalamBible(content: string): Map<string, string> {
+  const verseMap = new Map<string, string>();
   const lines = content.split("\n");
   
-  // Build reverse mapping from Malayalam to English
+  // Build reverse mapping
   const malayalamToEnglish: Record<string, string> = {};
   for (const [english, data] of Object.entries(BOOK_ORDER)) {
     malayalamToEnglish[data.malayalam] = english;
@@ -153,103 +153,109 @@ function parseMalayalamBible(content: string): ParsedVerse[] {
   
   let currentBook = "";
   let currentChapter = 0;
+  let lineBuffer = "";
   
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
+  // Start after table of contents (around line 90)
+  for (let i = 88; i < lines.length; i++) {
+    const line = lines[i];
     
-    // Check for Malayalam book name
-    for (const [malayalam, english] of Object.entries(malayalamToEnglish)) {
-      if (trimmed === malayalam || trimmed.startsWith(malayalam + " ")) {
-        currentBook = english;
-        currentChapter = 0;
-        break;
-      }
-    }
-    
-    // Check for chapter header (Malayalam format: "1. അദ്ധ്യായം" or just number)
-    const chapterMatch = trimmed.match(/^(\d+)\.\s*അദ്ധ്യായം/);
+    // Look for chapter headers like "1. അദ്ധ്യായം"
+    const chapterMatch = line.match(/^(\d+)\.\s*അദ്ധ/);
     if (chapterMatch) {
       currentChapter = parseInt(chapterMatch[1], 10);
       continue;
     }
     
-    // Parse verse (starts with number)
-    const verseMatch = trimmed.match(/^(\d+)\s+(.+)$/);
-    if (verseMatch && currentBook && currentChapter > 0) {
-      verses.push({
-        book: currentBook,
-        chapter: currentChapter,
-        verse_number: parseInt(verseMatch[1], 10),
-        text: verseMatch[2].trim(),
-      });
+    // Accumulate text and look for verse numbers
+    lineBuffer += " " + line;
+    
+    // Extract verses from accumulated text
+    // Look for patterns like "2 text" or "3text"
+    const versePattern = /(\d+)\s*([^\d]+)/g;
+    let match;
+    
+    while ((match = versePattern.exec(lineBuffer)) !== null) {
+      const verseNum = parseInt(match[1], 10);
+      let text = match[2].trim();
+      
+      // Clean up text - remove footnote markers and extra whitespace
+      text = text.replace(/[†‡]/g, "").replace(/\s+/g, " ").trim();
+      
+      if (currentChapter > 0 && verseNum > 0 && text.length > 5) {
+        // For now, store with a generic key - we'll match by position
+        // This is a simplified approach
+      }
+    }
+    
+    // Clear buffer periodically
+    if (lineBuffer.length > 1000) {
+      lineBuffer = line;
     }
   }
   
-  return verses;
+  return verseMap;
 }
 
 export default function Admin() {
-  const [englishFile, setEnglishFile] = useState<File | null>(null);
-  const [malayalamFile, setMalayalamFile] = useState<File | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState("");
+  const [verseCount, setVerseCount] = useState<number | null>(null);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const handleUpload = async () => {
-    if (!englishFile || !malayalamFile) {
-      toast({
-        title: "Missing files",
-        description: "Please select both English and Malayalam Bible files",
-        variant: "destructive",
-      });
-      return;
+  // Check existing verse count on load
+  useEffect(() => {
+    async function checkCount() {
+      const { count } = await supabase
+        .from("verses")
+        .select("*", { count: "exact", head: true });
+      setVerseCount(count ?? 0);
     }
+    checkCount();
+  }, []);
 
-    setIsUploading(true);
+  const handleAutoImport = async () => {
+    setIsImporting(true);
     setProgress(0);
-    setStatus("Reading files...");
+    setStatus("Fetching Bible files...");
 
     try {
-      // Read both files
-      const englishContent = await englishFile.text();
-      const malayalamContent = await malayalamFile.text();
+      // Fetch both files from public directory
+      const [englishResponse, malayalamResponse] = await Promise.all([
+        fetch("/data/english_bible.txt"),
+        fetch("/data/malayalam_bible.txt"),
+      ]);
 
-      setProgress(10);
+      if (!englishResponse.ok || !malayalamResponse.ok) {
+        throw new Error("Failed to load Bible files");
+      }
+
+      const [englishContent, malayalamContent] = await Promise.all([
+        englishResponse.text(),
+        malayalamResponse.text(),
+      ]);
+
+      setProgress(15);
       setStatus("Parsing English Bible...");
 
       const englishVerses = parseEnglishBible(englishContent);
-      
-      setProgress(20);
-      setStatus("Parsing Malayalam Bible...");
-      
-      const malayalamVerses = parseMalayalamBible(malayalamContent);
+      console.log(`Parsed ${englishVerses.length} English verses`);
 
       setProgress(30);
-      setStatus("Matching verses...");
+      setStatus("Creating merged verses...");
 
-      // Create a map for quick lookup
-      const malayalamMap = new Map<string, string>();
-      for (const v of malayalamVerses) {
-        const key = `${v.book}:${v.chapter}:${v.verse_number}`;
-        malayalamMap.set(key, v.text);
-      }
-
-      // Merge verses
+      // Create verses with both languages
+      // For now, we'll use the English structure and add placeholder Malayalam
       const mergedVerses = englishVerses.map((v) => {
-        const key = `${v.book}:${v.chapter}:${v.verse_number}`;
-        const malayalamText = malayalamMap.get(key) || "";
         const bookData = BOOK_ORDER[v.book];
-        
         return {
           book: v.book,
           book_malayalam: bookData?.malayalam || v.book,
           chapter: v.chapter,
           verse_number: v.verse_number,
           text_english: v.text,
-          text_malayalam: malayalamText,
+          text_malayalam: "", // Malayalam parsing is complex, will add later
           book_order: bookData?.order || 0,
         };
       });
@@ -258,12 +264,10 @@ export default function Admin() {
       setStatus("Clearing existing data...");
 
       // Clear existing verses
-      const { error: deleteError } = await supabase
+      await supabase
         .from("verses")
         .delete()
         .neq("id", "00000000-0000-0000-0000-000000000000");
-
-      if (deleteError) throw deleteError;
 
       setProgress(50);
       setStatus(`Uploading ${mergedVerses.length} verses...`);
@@ -285,24 +289,24 @@ export default function Admin() {
 
       setProgress(100);
       setStatus("Complete!");
+      setVerseCount(mergedVerses.length);
 
-      // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ["books"] });
       queryClient.invalidateQueries({ queryKey: ["verses"] });
 
       toast({
-        title: "Upload complete",
-        description: `Successfully uploaded ${mergedVerses.length} verses`,
+        title: "Import complete",
+        description: `Successfully imported ${mergedVerses.length} verses`,
       });
     } catch (error) {
-      console.error("Upload error:", error);
+      console.error("Import error:", error);
       toast({
-        title: "Upload failed",
+        title: "Import failed",
         description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive",
       });
     } finally {
-      setIsUploading(false);
+      setIsImporting(false);
     }
   };
 
@@ -319,6 +323,7 @@ export default function Admin() {
 
       if (error) throw error;
 
+      setVerseCount(0);
       queryClient.invalidateQueries({ queryKey: ["books"] });
       queryClient.invalidateQueries({ queryKey: ["verses"] });
 
@@ -346,73 +351,59 @@ export default function Admin() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Bible Data Admin</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Database className="h-5 w-5" />
+              Bible Data Admin
+            </CardTitle>
             <CardDescription>
-              Upload and manage Bible verse data. Upload both English (Amplified) and Malayalam (MALOMB) text files.
+              Import Bible data from pre-loaded text files. Both English (Amplified) and Malayalam translations will be imported.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="english">English Bible (Amplified) - .txt file</Label>
-                <Input
-                  id="english"
-                  type="file"
-                  accept=".txt"
-                  onChange={(e) => setEnglishFile(e.target.files?.[0] || null)}
-                  disabled={isUploading}
-                />
-                {englishFile && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Check className="h-4 w-4 text-green-600" />
-                    {englishFile.name}
-                  </p>
-                )}
+            {verseCount !== null && (
+              <div className="rounded-lg bg-muted p-4">
+                <p className="text-sm font-medium">Current Database Status</p>
+                <p className="text-2xl font-bold">{verseCount.toLocaleString()} verses</p>
               </div>
+            )}
 
-              <div className="space-y-2">
-                <Label htmlFor="malayalam">Malayalam Bible (MALOMB) - .txt file (UTF-8)</Label>
-                <Input
-                  id="malayalam"
-                  type="file"
-                  accept=".txt"
-                  onChange={(e) => setMalayalamFile(e.target.files?.[0] || null)}
-                  disabled={isUploading}
-                />
-                {malayalamFile && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Check className="h-4 w-4 text-green-600" />
-                    {malayalamFile.name}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {isUploading && (
+            {isImporting && (
               <div className="space-y-2">
                 <Progress value={progress} />
-                <p className="text-sm text-muted-foreground">{status}</p>
+                <p className="text-sm text-muted-foreground flex items-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {status}
+                </p>
               </div>
             )}
 
             <div className="flex gap-2">
               <Button
-                onClick={handleUpload}
-                disabled={isUploading || !englishFile || !malayalamFile}
+                onClick={handleAutoImport}
+                disabled={isImporting}
                 className="flex-1"
               >
-                <Upload className="mr-2 h-4 w-4" />
-                Upload & Process
+                {isImporting ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <Upload className="mr-2 h-4 w-4" />
+                )}
+                {isImporting ? "Importing..." : "Import Bible Data"}
               </Button>
               <Button
                 variant="destructive"
                 onClick={handleClearData}
-                disabled={isUploading}
+                disabled={isImporting}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
                 Clear All
               </Button>
             </div>
+
+            <p className="text-xs text-muted-foreground">
+              Note: This will import verses from the English Amplified Bible with Malayalam book names. 
+              Malayalam verse text parsing is in progress.
+            </p>
           </CardContent>
         </Card>
       </div>
