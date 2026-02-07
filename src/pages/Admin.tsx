@@ -7,8 +7,9 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Upload, Trash2, Database, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
+import initSqlJs, { Database as SqlJsDatabase } from "sql.js";
 
-// Book order mapping for both English and Malayalam
+// Book order mapping
 const BOOK_ORDER: Record<string, { order: number; malayalam: string }> = {
   "Genesis": { order: 1, malayalam: "ഉൽപത്തി" },
   "Exodus": { order: 2, malayalam: "പുറപ്പാട്" },
@@ -78,8 +79,13 @@ const BOOK_ORDER: Record<string, { order: number; malayalam: string }> = {
   "Revelation": { order: 66, malayalam: "വെളിപാട്" },
 };
 
-// English book names to detect in file
 const ENGLISH_BOOKS = Object.keys(BOOK_ORDER);
+
+// bookNum in SQLite -> English book name mapping
+const BOOK_NUM_TO_NAME: Record<number, string> = {};
+Object.entries(BOOK_ORDER).forEach(([name, data]) => {
+  BOOK_NUM_TO_NAME[data.order] = name;
+});
 
 interface ParsedVerse {
   book: string;
@@ -100,11 +106,9 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     const trimmed = lines[i].trim();
     if (!trimmed) continue;
     
-    // Skip header lines
     if (trimmed.includes("The Amplified Bible")) continue;
     if (trimmed === "The Old Testament" || trimmed === "The New Testament") continue;
     
-    // Check if this line is a book name
     const matchedBook = ENGLISH_BOOKS.find(book => trimmed === book);
     if (matchedBook) {
       currentBook = matchedBook;
@@ -115,49 +119,24 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     
     if (!currentBook) continue;
     
-    // Parse verse - format is "{number}{text}"
     const verseMatch = trimmed.match(/^(\d+)(.+)/);
     if (verseMatch) {
       const num = parseInt(verseMatch[1], 10);
       const text = verseMatch[2].trim();
       
-      // Skip if text is too short
       if (text.length < 10) continue;
       
-      // Determine if this is a chapter marker or verse
-      // Chapter marker: when num equals currentChapter + 1 AND we just finished a chapter (lastVerseNum > 1)
-      // OR when this is the first verse of a book (currentChapter === 0)
-      
       if (currentChapter === 0) {
-        // First line after book name - this is chapter 1, verse 1
-        currentChapter = num; // Should be 1
-        lastVerseNum = 1;
-        verses.push({
-          book: currentBook,
-          chapter: currentChapter,
-          verse_number: 1,
-          text: text,
-        });
-      } else if (num === currentChapter + 1 && lastVerseNum > 5) {
-        // New chapter detected - num is the chapter number, not verse
-        // E.g., after verse 31 of chapter 1, we see "2THUS..." which starts chapter 2
         currentChapter = num;
         lastVerseNum = 1;
-        verses.push({
-          book: currentBook,
-          chapter: currentChapter,
-          verse_number: 1,
-          text: text,
-        });
+        verses.push({ book: currentBook, chapter: currentChapter, verse_number: 1, text });
+      } else if (num === currentChapter + 1 && lastVerseNum > 5) {
+        currentChapter = num;
+        lastVerseNum = 1;
+        verses.push({ book: currentBook, chapter: currentChapter, verse_number: 1, text });
       } else {
-        // Regular verse number
         lastVerseNum = num;
-        verses.push({
-          book: currentBook,
-          chapter: currentChapter,
-          verse_number: num,
-          text: text,
-        });
+        verses.push({ book: currentBook, chapter: currentChapter, verse_number: num, text });
       }
     }
   }
@@ -165,58 +144,51 @@ function parseEnglishBible(content: string): ParsedVerse[] {
   return verses;
 }
 
-function parseMalayalamBible(content: string): Map<string, string> {
+// Parse Malayalam Bible from SQLite .db file using sql.js
+async function parseMalayalamFromSqlite(dbBuffer: ArrayBuffer): Promise<Map<string, string>> {
+  const SQL = await initSqlJs({
+    locateFile: (file: string) => `https://sql.js.org/dist/${file}`,
+  });
+  
+  const db: SqlJsDatabase = new SQL.Database(new Uint8Array(dbBuffer));
+  
+  // Query all words ordered by position
+  const result = db.exec(
+    "SELECT word, bookNum, chNum, verseNum FROM words ORDER BY bookNum, chNum, verseNum, wordId"
+  );
+  
   const verseMap = new Map<string, string>();
-  const lines = content.split("\n");
   
-  // Build reverse mapping
-  const malayalamToEnglish: Record<string, string> = {};
-  for (const [english, data] of Object.entries(BOOK_ORDER)) {
-    malayalamToEnglish[data.malayalam] = english;
-  }
-  
-  let currentBook = "";
-  let currentChapter = 0;
-  let lineBuffer = "";
-  
-  // Start after table of contents (around line 90)
-  for (let i = 88; i < lines.length; i++) {
-    const line = lines[i];
+  if (result.length > 0) {
+    const rows = result[0].values;
+    let currentKey = "";
+    let currentWords: string[] = [];
     
-    // Look for chapter headers like "1. അദ്ധ്യായം"
-    const chapterMatch = line.match(/^(\d+)\.\s*അദ്ധ/);
-    if (chapterMatch) {
-      currentChapter = parseInt(chapterMatch[1], 10);
-      continue;
-    }
-    
-    // Accumulate text and look for verse numbers
-    lineBuffer += " " + line;
-    
-    // Extract verses from accumulated text
-    // Look for patterns like "2 text" or "3text"
-    const versePattern = /(\d+)\s*([^\d]+)/g;
-    let match;
-    
-    while ((match = versePattern.exec(lineBuffer)) !== null) {
-      const verseNum = parseInt(match[1], 10);
-      let text = match[2].trim();
+    for (const row of rows) {
+      const word = row[0] as string;
+      const bookNum = row[1] as number;
+      const chNum = row[2] as number;
+      const verseNum = row[3] as number;
+      const key = `${bookNum}:${chNum}:${verseNum}`;
       
-      // Clean up text - remove footnote markers and extra whitespace
-      text = text.replace(/[†‡]/g, "").replace(/\s+/g, " ").trim();
-      
-      if (currentChapter > 0 && verseNum > 0 && text.length > 5) {
-        // For now, store with a generic key - we'll match by position
-        // This is a simplified approach
+      if (key !== currentKey) {
+        if (currentKey && currentWords.length > 0) {
+          verseMap.set(currentKey, currentWords.join(" "));
+        }
+        currentKey = key;
+        currentWords = [word];
+      } else {
+        currentWords.push(word);
       }
     }
     
-    // Clear buffer periodically
-    if (lineBuffer.length > 1000) {
-      lineBuffer = line;
+    // Don't forget the last verse
+    if (currentKey && currentWords.length > 0) {
+      verseMap.set(currentKey, currentWords.join(" "));
     }
   }
   
+  db.close();
   return verseMap;
 }
 
@@ -228,7 +200,6 @@ export default function Admin() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Check existing verse count on load
   useEffect(() => {
     async function checkCount() {
       const { count } = await supabase
@@ -245,74 +216,90 @@ export default function Admin() {
     setStatus("Fetching Bible files...");
 
     try {
-      // Fetch both files from public directory
+      // Fetch English text and Malayalam SQLite db in parallel
       const [englishResponse, malayalamResponse] = await Promise.all([
         fetch("/data/english_bible.txt"),
-        fetch("/data/malayalam_bible.txt"),
+        fetch("/data/malayalam.db"),
       ]);
 
-      if (!englishResponse.ok || !malayalamResponse.ok) {
-        throw new Error("Failed to load Bible files");
-      }
+      if (!englishResponse.ok) throw new Error("Failed to load English Bible file");
+      if (!malayalamResponse.ok) throw new Error("Failed to load Malayalam database file");
 
-      const [englishContent, malayalamContent] = await Promise.all([
+      const [englishContent, malayalamBuffer] = await Promise.all([
         englishResponse.text(),
-        malayalamResponse.text(),
+        malayalamResponse.arrayBuffer(),
       ]);
 
-      setProgress(15);
+      setProgress(10);
       setStatus("Parsing English Bible...");
 
       const englishVerses = parseEnglishBible(englishContent);
       console.log(`Parsed ${englishVerses.length} English verses`);
 
-      setProgress(30);
-      setStatus("Creating merged verses...");
+      setProgress(25);
+      setStatus("Parsing Malayalam Bible from database...");
 
-      // Create verses with both languages
-      // For now, we'll use the English structure and add placeholder Malayalam
-      const mergedVerses = englishVerses.map((v) => {
+      const malayalamVerses = await parseMalayalamFromSqlite(malayalamBuffer);
+      console.log(`Parsed ${malayalamVerses.size} Malayalam verses`);
+
+      setProgress(40);
+      setStatus("Merging verses...");
+
+      // Deduplicate English verses (keep first occurrence per book/chapter/verse)
+      const seen = new Set<string>();
+      const uniqueEnglish = englishVerses.filter((v) => {
+        const key = `${v.book}:${v.chapter}:${v.verse_number}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      console.log(`Deduplicated: ${englishVerses.length} -> ${uniqueEnglish.length} English verses`);
+
+      // Merge: use English structure, look up Malayalam by bookOrder:chapter:verse
+      const mergedVerses = uniqueEnglish.map((v) => {
         const bookData = BOOK_ORDER[v.book];
+        const bookNum = bookData?.order || 0;
+        const mlKey = `${bookNum}:${v.chapter}:${v.verse_number}`;
+        const malayalamText = malayalamVerses.get(mlKey) || "";
+
         return {
           book: v.book,
           book_malayalam: bookData?.malayalam || v.book,
           chapter: v.chapter,
           verse_number: v.verse_number,
           text_english: v.text,
-          text_malayalam: "", // Malayalam parsing is complex, will add later
-          book_order: bookData?.order || 0,
+          text_malayalam: malayalamText,
+          book_order: bookNum,
         };
       });
 
-      setProgress(40);
+      const withMalayalam = mergedVerses.filter(v => v.text_malayalam.length > 0).length;
+      console.log(`Merged: ${mergedVerses.length} total, ${withMalayalam} with Malayalam text`);
+
+      setProgress(50);
       setStatus("Clearing existing data...");
 
-      // Clear existing verses
       await supabase
         .from("verses")
         .delete()
         .neq("id", "00000000-0000-0000-0000-000000000000");
 
-      setProgress(50);
+      setProgress(55);
       setStatus(`Uploading ${mergedVerses.length} verses...`);
 
-      // Insert in batches
       const batchSize = 500;
       for (let i = 0; i < mergedVerses.length; i += batchSize) {
         const batch = mergedVerses.slice(i, i + batchSize);
-        const { error: insertError } = await supabase
-          .from("verses")
-          .insert(batch);
-
+        const { error: insertError } = await supabase.from("verses").insert(batch);
         if (insertError) throw insertError;
 
-        const progressPercent = 50 + ((i + batchSize) / mergedVerses.length) * 50;
-        setProgress(Math.min(progressPercent, 100));
+        const pct = 55 + ((i + batchSize) / mergedVerses.length) * 45;
+        setProgress(Math.min(pct, 100));
         setStatus(`Uploaded ${Math.min(i + batchSize, mergedVerses.length)} of ${mergedVerses.length} verses...`);
       }
 
       setProgress(100);
-      setStatus("Complete!");
+      setStatus(`Complete! ${withMalayalam} verses have Malayalam text.`);
       setVerseCount(mergedVerses.length);
 
       queryClient.invalidateQueries({ queryKey: ["books"] });
@@ -320,7 +307,7 @@ export default function Admin() {
 
       toast({
         title: "Import complete",
-        description: `Successfully imported ${mergedVerses.length} verses`,
+        description: `Imported ${mergedVerses.length} verses (${withMalayalam} with Malayalam)`,
       });
     } catch (error) {
       console.error("Import error:", error);
@@ -335,28 +322,20 @@ export default function Admin() {
   };
 
   const handleClearData = async () => {
-    if (!confirm("Are you sure you want to delete all verses? This cannot be undone.")) {
-      return;
-    }
+    if (!confirm("Are you sure you want to delete all verses? This cannot be undone.")) return;
 
     try {
       const { error } = await supabase
         .from("verses")
         .delete()
         .neq("id", "00000000-0000-0000-0000-000000000000");
-
       if (error) throw error;
 
       setVerseCount(0);
       queryClient.invalidateQueries({ queryKey: ["books"] });
       queryClient.invalidateQueries({ queryKey: ["verses"] });
-
-      toast({
-        title: "Data cleared",
-        description: "All verses have been deleted",
-      });
+      toast({ title: "Data cleared", description: "All verses have been deleted" });
     } catch (error) {
-      console.error("Clear error:", error);
       toast({
         title: "Clear failed",
         description: error instanceof Error ? error.message : "Unknown error",
@@ -380,7 +359,7 @@ export default function Admin() {
               Bible Data Admin
             </CardTitle>
             <CardDescription>
-              Import Bible data from pre-loaded text files. Both English (Amplified) and Malayalam translations will be imported.
+              Import Bible data from English text file and Malayalam SQLite database.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -426,8 +405,7 @@ export default function Admin() {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Note: This will import verses from the English Amplified Bible with Malayalam book names. 
-              Malayalam verse text parsing is in progress.
+              Imports English Amplified Bible (.txt) and Malayalam MALOMB Bible (.db SQLite) with automatic verse matching.
             </p>
           </CardContent>
         </Card>
