@@ -1,32 +1,65 @@
 import { useRef, useEffect, useCallback } from "react";
-import { Verse } from "@/types/bible";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { Verse, Book } from "@/types/bible";
+import { BibleNavigation } from "@/types/bible";
+import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface VerseDisplayProps {
   verses: Verse[];
   fontSize: number;
   isLoading: boolean;
+  navigation: BibleNavigation;
+  books: Book[];
+  onNavigate: (nav: BibleNavigation) => void;
 }
 
-export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps) {
+export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, onNavigate }: VerseDisplayProps) {
   const englishRef = useRef<HTMLDivElement>(null);
   const malayalamRef = useRef<HTMLDivElement>(null);
   const isSyncing = useRef(false);
 
+  const currentBook = books.find((b) => b.name === navigation.book);
+  const currentBookIndex = books.findIndex((b) => b.name === navigation.book);
+
+  const hasPrev = navigation.chapter > 1 || currentBookIndex > 0;
+  const hasNext = (currentBook && navigation.chapter < currentBook.chapters) || currentBookIndex < books.length - 1;
+
+  const goToPrev = () => {
+    if (navigation.chapter > 1) {
+      onNavigate({ book: navigation.book, chapter: navigation.chapter - 1 });
+    } else if (currentBookIndex > 0) {
+      const prevBook = books[currentBookIndex - 1];
+      onNavigate({ book: prevBook.name, chapter: prevBook.chapters });
+    }
+  };
+
+  const goToNext = () => {
+    if (currentBook && navigation.chapter < currentBook.chapters) {
+      onNavigate({ book: navigation.book, chapter: navigation.chapter + 1 });
+    } else if (currentBookIndex < books.length - 1) {
+      const nextBook = books[currentBookIndex + 1];
+      onNavigate({ book: nextBook.name, chapter: 1 });
+    }
+  };
+
   const syncScroll = useCallback((source: "english" | "malayalam") => {
     if (isSyncing.current) return;
-    
+
     const sourceEl = source === "english" ? englishRef.current : malayalamRef.current;
     const targetEl = source === "english" ? malayalamRef.current : englishRef.current;
-    
+
     if (!sourceEl || !targetEl) return;
-    
+
     isSyncing.current = true;
-    
-    const scrollPercentage = sourceEl.scrollTop / (sourceEl.scrollHeight - sourceEl.clientHeight);
-    targetEl.scrollTop = scrollPercentage * (targetEl.scrollHeight - targetEl.clientHeight);
-    
+
+    const maxScroll = sourceEl.scrollHeight - sourceEl.clientHeight;
+    if (maxScroll > 0) {
+      const ratio = sourceEl.scrollTop / maxScroll;
+      const targetMax = targetEl.scrollHeight - targetEl.clientHeight;
+      targetEl.scrollTop = ratio * targetMax;
+    }
+
     requestAnimationFrame(() => {
       isSyncing.current = false;
     });
@@ -35,7 +68,6 @@ export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps)
   useEffect(() => {
     const englishEl = englishRef.current;
     const malayalamEl = malayalamRef.current;
-
     if (!englishEl || !malayalamEl) return;
 
     const handleEnglishScroll = () => syncScroll("english");
@@ -50,7 +82,7 @@ export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps)
     };
   }, [syncScroll]);
 
-  // Reset scroll position when verses change
+  // Reset scroll on chapter change
   useEffect(() => {
     if (englishRef.current) englishRef.current.scrollTop = 0;
     if (malayalamRef.current) malayalamRef.current.scrollTop = 0;
@@ -75,6 +107,34 @@ export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps)
     );
   }
 
+  const ChapterNav = () => (
+    <div className="flex items-center justify-between gap-4 py-6">
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={goToPrev}
+        disabled={!hasPrev}
+        className="gap-1"
+      >
+        <ChevronLeft className="h-4 w-4" />
+        Previous
+      </Button>
+      <span className="text-sm font-medium text-muted-foreground">
+        {navigation.book} {navigation.chapter}
+      </span>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={goToNext}
+        disabled={!hasNext}
+        className="gap-1"
+      >
+        Next
+        <ChevronRight className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
   return (
     <div className="flex flex-1 overflow-hidden">
       {/* English Panel */}
@@ -95,6 +155,7 @@ export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps)
               {verse.text_english}
             </p>
           ))}
+          <ChapterNav />
         </div>
       </div>
 
@@ -119,6 +180,7 @@ export function VerseDisplay({ verses, fontSize, isLoading }: VerseDisplayProps)
               {verse.text_malayalam}
             </p>
           ))}
+          <ChapterNav />
         </div>
       </div>
     </div>
