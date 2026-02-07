@@ -41,6 +41,9 @@ export function BibleReader() {
         verses={verses}
         fontSize={fontSize}
         isLoading={versesLoading || booksLoading}
+        navigation={navigation}
+        books={books}
+        onNavigate={handleNavigate}
       />
 
       <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
