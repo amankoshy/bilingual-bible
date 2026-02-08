@@ -81,6 +81,27 @@ const BOOK_ORDER: Record<string, { order: number; malayalam: string }> = {
 
 const ENGLISH_BOOKS = Object.keys(BOOK_ORDER);
 
+// Aliases for numbered books as they appear in the text file
+const BOOK_ALIASES: Record<string, string> = {
+  "1st Samuel": "1 Samuel",
+  "2nd Samuel": "2 Samuel",
+  "1st Kings": "1 Kings",
+  "2nd Kings": "2 Kings",
+  "1st Chronicles": "1 Chronicles",
+  "2nd Chronicles": "2 Chronicles",
+  "1st Corinthians": "1 Corinthians",
+  "2nd Corinthians": "2 Corinthians",
+  "1st Thessalonians": "1 Thessalonians",
+  "2nd Thessalonians": "2 Thessalonians",
+  "1st Timothy": "1 Timothy",
+  "2nd Timothy": "2 Timothy",
+  "1st Peter": "1 Peter",
+  "2nd Peter": "2 Peter",
+  "1st John": "1 John",
+  "2nd John": "2 John",
+  "3rd John": "3 John",
+};
+
 // bookNum in SQLite -> English book name mapping
 const BOOK_NUM_TO_NAME: Record<number, string> = {};
 Object.entries(BOOK_ORDER).forEach(([name, data]) => {
@@ -110,8 +131,9 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     if (trimmed === "The Old Testament" || trimmed === "The New Testament") continue;
     
     const matchedBook = ENGLISH_BOOKS.find(book => trimmed === book);
-    if (matchedBook) {
-      currentBook = matchedBook;
+    const aliasMatch = !matchedBook ? BOOK_ALIASES[trimmed] : undefined;
+    if (matchedBook || aliasMatch) {
+      currentBook = aliasMatch || matchedBook!;
       currentChapter = 0;
       lastVerseNum = 0;
       continue;
