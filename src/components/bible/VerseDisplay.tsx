@@ -94,43 +94,40 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
 
   return (
     <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin" style={{ fontSize: `${fontSize}px` }}>
-      <div className="flex min-h-0">
-        {/* English Panel */}
-        <div className="flex-1 bg-[hsl(var(--english-bg))] p-4">
-          <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            Amplified Bible
-          </h2>
-          <div className="mx-auto max-w-xl space-y-4">
-            {verses.map((verse) => (
-              <p key={verse.id} className="leading-relaxed">
+      {/* Column Headers */}
+      <div className="sticky top-0 z-10 flex border-b border-[hsl(var(--divider))]">
+        <div className="flex-1 bg-[hsl(var(--english-bg))] py-3 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          Amplified Bible
+        </div>
+        <div className="w-px bg-[hsl(var(--divider))]" />
+        <div className="flex-1 bg-[hsl(var(--malayalam-bg))] py-3 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          MALOMB Bible
+        </div>
+      </div>
+
+      {/* Verse Rows */}
+      <div>
+        {verses.map((verse) => (
+          <div key={verse.id} className="flex border-b border-border/30">
+            <div className="flex-1 bg-[hsl(var(--english-bg))] px-4 py-3">
+              <p className="mx-auto max-w-xl leading-relaxed">
                 <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
                   {verse.verse_number}
                 </sup>
                 {verse.text_english}
               </p>
-            ))}
-          </div>
-        </div>
-
-        {/* Divider */}
-        <div className="w-px bg-[hsl(var(--divider))]" />
-
-        {/* Malayalam Panel */}
-        <div className="flex-1 bg-[hsl(var(--malayalam-bg))] p-4">
-          <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-            MALOMB Bible
-          </h2>
-          <div className="mx-auto max-w-xl space-y-4">
-            {verses.map((verse) => (
-              <p key={verse.id} className="leading-relaxed" lang="ml">
+            </div>
+            <div className="w-px bg-[hsl(var(--divider))]" />
+            <div className="flex-1 bg-[hsl(var(--malayalam-bg))] px-4 py-3">
+              <p className="mx-auto max-w-xl leading-relaxed" lang="ml">
                 <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
                   {verse.verse_number}
                 </sup>
                 {verse.text_malayalam}
               </p>
-            ))}
+            </div>
           </div>
-        </div>
+        ))}
       </div>
 
       <ChapterNav />
