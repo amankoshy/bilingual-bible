@@ -1,9 +1,8 @@
-import { useRef, useEffect, useCallback } from "react";
+import { useRef, useEffect } from "react";
 import { Verse, Book } from "@/types/bible";
 import { BibleNavigation } from "@/types/bible";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface VerseDisplayProps {
   verses: Verse[];
@@ -15,9 +14,7 @@ interface VerseDisplayProps {
 }
 
 export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, onNavigate }: VerseDisplayProps) {
-  const englishRef = useRef<HTMLDivElement>(null);
-  const malayalamRef = useRef<HTMLDivElement>(null);
-  const isSyncing = useRef(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentBook = books.find((b) => b.name === navigation.book);
   const currentBookIndex = books.findIndex((b) => b.name === navigation.book);
@@ -43,49 +40,9 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
     }
   };
 
-  const syncScroll = useCallback((source: "english" | "malayalam") => {
-    if (isSyncing.current) return;
-
-    const sourceEl = source === "english" ? englishRef.current : malayalamRef.current;
-    const targetEl = source === "english" ? malayalamRef.current : englishRef.current;
-
-    if (!sourceEl || !targetEl) return;
-
-    isSyncing.current = true;
-
-    const maxScroll = sourceEl.scrollHeight - sourceEl.clientHeight;
-    if (maxScroll > 0) {
-      const ratio = sourceEl.scrollTop / maxScroll;
-      const targetMax = targetEl.scrollHeight - targetEl.clientHeight;
-      targetEl.scrollTop = ratio * targetMax;
-    }
-
-    requestAnimationFrame(() => {
-      isSyncing.current = false;
-    });
-  }, []);
-
-  useEffect(() => {
-    const englishEl = englishRef.current;
-    const malayalamEl = malayalamRef.current;
-    if (!englishEl || !malayalamEl) return;
-
-    const handleEnglishScroll = () => syncScroll("english");
-    const handleMalayalamScroll = () => syncScroll("malayalam");
-
-    englishEl.addEventListener("scroll", handleEnglishScroll, { passive: true });
-    malayalamEl.addEventListener("scroll", handleMalayalamScroll, { passive: true });
-
-    return () => {
-      englishEl.removeEventListener("scroll", handleEnglishScroll);
-      malayalamEl.removeEventListener("scroll", handleMalayalamScroll);
-    };
-  }, [syncScroll]);
-
   // Reset scroll on chapter change
   useEffect(() => {
-    if (englishRef.current) englishRef.current.scrollTop = 0;
-    if (malayalamRef.current) malayalamRef.current.scrollTop = 0;
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [verses]);
 
   if (isLoading) {
@@ -136,53 +93,47 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
   );
 
   return (
-    <div className="flex flex-1 overflow-hidden">
-      {/* English Panel */}
-      <div
-        ref={englishRef}
-        className="flex-1 overflow-y-auto bg-[hsl(var(--english-bg))] p-4 scrollbar-thin"
-        style={{ fontSize: `${fontSize}px` }}
-      >
-        <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          Amplified Bible
-        </h2>
-        <div className="mx-auto max-w-xl space-y-4">
-          {verses.map((verse) => (
-            <p key={verse.id} className="leading-relaxed">
-              <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
-                {verse.verse_number}
-              </sup>
-              {verse.text_english}
-            </p>
-          ))}
-          <ChapterNav />
+    <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin" style={{ fontSize: `${fontSize}px` }}>
+      <div className="flex min-h-0">
+        {/* English Panel */}
+        <div className="flex-1 bg-[hsl(var(--english-bg))] p-4">
+          <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Amplified Bible
+          </h2>
+          <div className="mx-auto max-w-xl space-y-4">
+            {verses.map((verse) => (
+              <p key={verse.id} className="leading-relaxed">
+                <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
+                  {verse.verse_number}
+                </sup>
+                {verse.text_english}
+              </p>
+            ))}
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="w-px bg-[hsl(var(--divider))]" />
+
+        {/* Malayalam Panel */}
+        <div className="flex-1 bg-[hsl(var(--malayalam-bg))] p-4">
+          <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            MALOMB Bible
+          </h2>
+          <div className="mx-auto max-w-xl space-y-4">
+            {verses.map((verse) => (
+              <p key={verse.id} className="leading-relaxed" lang="ml">
+                <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
+                  {verse.verse_number}
+                </sup>
+                {verse.text_malayalam}
+              </p>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Divider */}
-      <div className="w-px bg-[hsl(var(--divider))]" />
-
-      {/* Malayalam Panel */}
-      <div
-        ref={malayalamRef}
-        className="flex-1 overflow-y-auto bg-[hsl(var(--malayalam-bg))] p-4 scrollbar-thin"
-        style={{ fontSize: `${fontSize}px` }}
-      >
-        <h2 className="mb-4 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          MALOMB Bible
-        </h2>
-        <div className="mx-auto max-w-xl space-y-4">
-          {verses.map((verse) => (
-            <p key={verse.id} className="leading-relaxed" lang="ml">
-              <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
-                {verse.verse_number}
-              </sup>
-              {verse.text_malayalam}
-            </p>
-          ))}
-          <ChapterNav />
-        </div>
-      </div>
+      <ChapterNav />
     </div>
   );
 }
