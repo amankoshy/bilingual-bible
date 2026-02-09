@@ -6,18 +6,34 @@ export function useBooks() {
   return useQuery({
     queryKey: ["books"],
     queryFn: async (): Promise<Book[]> => {
-      const { data, error } = await supabase
-        .from("verses")
-        .select("book, book_malayalam, book_order, chapter")
-        .order("book_order", { ascending: true })
-        .order("chapter", { ascending: true });
+      // Fetch all rows in pages to avoid the 1000-row default limit
+      let allRows: { book: string; book_malayalam: string; book_order: number; chapter: number }[] = [];
+      const pageSize = 1000;
+      let from = 0;
+      let hasMore = true;
 
-      if (error) throw error;
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("verses")
+          .select("book, book_malayalam, book_order, chapter")
+          .order("book_order", { ascending: true })
+          .order("chapter", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) throw error;
+        if (data) {
+          allRows = allRows.concat(data);
+          hasMore = data.length === pageSize;
+          from += pageSize;
+        } else {
+          hasMore = false;
+        }
+      }
 
       // Group by book and find max chapter
       const bookMap = new Map<string, Book>();
       
-      data?.forEach((row) => {
+      allRows.forEach((row) => {
         const existing = bookMap.get(row.book);
         if (!existing) {
           bookMap.set(row.book, {
