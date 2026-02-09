@@ -109,17 +109,17 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
       <div>
         {verses.map((verse) => (
           <div key={verse.id} className="flex border-b border-border/30">
-            <div className="flex-1 bg-[hsl(var(--english-bg))] px-4 py-3">
-              <p className="mx-auto max-w-xl leading-relaxed">
+            <div className="flex-1 min-w-0 bg-[hsl(var(--english-bg))] px-2 sm:px-4 py-3">
+              <p className="leading-relaxed break-words">
                 <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
                   {verse.verse_number}
                 </sup>
                 {verse.text_english}
               </p>
             </div>
-            <div className="w-px bg-[hsl(var(--divider))]" />
-            <div className="flex-1 bg-[hsl(var(--malayalam-bg))] px-4 py-3">
-              <p className="mx-auto max-w-xl leading-relaxed" lang="ml">
+            <div className="w-px shrink-0 bg-[hsl(var(--divider))]" />
+            <div className="flex-1 min-w-0 bg-[hsl(var(--malayalam-bg))] px-2 sm:px-4 py-3">
+              <p className="leading-relaxed break-words" lang="ml">
                 <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
                   {verse.verse_number}
                 </sup>
