@@ -115,6 +115,22 @@ interface ParsedVerse {
   text: string;
 }
 
+function isChapterStartingVerse(textAfterNum: string): boolean {
+  // Skip leading non-alpha chars (brackets, parens, etc.)
+  const cleanText = textAfterNum.replace(/^[^A-Za-z]+/, '');
+  const words = cleanText.match(/[A-Za-z]+/g);
+  if (!words || words.length < 1) return false;
+  
+  // First word is ALL CAPS with 2+ letters: "THUS", "NOW", "IN", "HOW", "BLESSED"
+  if (words[0].length >= 2 && words[0] === words[0].toUpperCase()) return true;
+  
+  // First word is single uppercase letter + second word is ALL CAPS: "A PRAYER"
+  if (words.length >= 2 && words[0] === words[0].toUpperCase() && 
+      words[1].length >= 2 && words[1] === words[1].toUpperCase()) return true;
+  
+  return false;
+}
+
 function parseEnglishBible(content: string): ParsedVerse[] {
   const verses: ParsedVerse[] = [];
   const lines = content.split("\n");
@@ -130,6 +146,7 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     if (trimmed.includes("The Amplified Bible")) continue;
     if (trimmed === "The Old Testament" || trimmed === "The New Testament") continue;
     
+    // Check for book names
     const matchedBook = ENGLISH_BOOKS.find(book => trimmed === book);
     const aliasMatch = !matchedBook ? BOOK_ALIASES[trimmed] : undefined;
     if (matchedBook || aliasMatch) {
@@ -141,6 +158,15 @@ function parseEnglishBible(content: string): ParsedVerse[] {
     
     if (!currentBook) continue;
     
+    // Handle "PSALM X" chapter markers (Psalms uses explicit markers)
+    const psalmMatch = trimmed.match(/^PSALM\s+(\d+)/);
+    if (psalmMatch && currentBook === "Psalms") {
+      currentChapter = parseInt(psalmMatch[1], 10);
+      lastVerseNum = 0;
+      continue;
+    }
+    
+    // Parse verse lines: number followed by text
     const verseMatch = trimmed.match(/^(\d+)(.+)/);
     if (verseMatch) {
       const num = parseInt(verseMatch[1], 10);
@@ -148,11 +174,19 @@ function parseEnglishBible(content: string): ParsedVerse[] {
       
       if (text.length < 10) continue;
       
+      // Detect chapter-starting verses:
+      // 1. ALL CAPS pattern at start: "THUS THE", "NOW THE", "[OH, I", "A PRAYER"
+      // 2. Number went backwards (e.g., verse 17 → 2 must be new chapter)
+      const capsStart = isChapterStartingVerse(verseMatch[2]);
+      const numberWentBack = num < lastVerseNum && lastVerseNum > 3;
+      const isNewChapter = (capsStart || numberWentBack) && num !== lastVerseNum + 1;
+      
       if (currentChapter === 0) {
+        // First verse in the book — number is the chapter
         currentChapter = num;
         lastVerseNum = 1;
         verses.push({ book: currentBook, chapter: currentChapter, verse_number: 1, text });
-      } else if (num === currentChapter + 1 && lastVerseNum > 5) {
+      } else if (isNewChapter) {
         currentChapter = num;
         lastVerseNum = 1;
         verses.push({ book: currentBook, chapter: currentChapter, verse_number: 1, text });
