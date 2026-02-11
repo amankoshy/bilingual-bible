@@ -19,4 +19,5 @@ export interface Book {
 export interface BibleNavigation {
   book: string;
   chapter: number;
+  verse?: number;
 }
