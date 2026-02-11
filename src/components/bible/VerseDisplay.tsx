@@ -48,9 +48,12 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
         const el = document.getElementById(`verse-${navigation.verse}`);
         if (el && scrollRef.current) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          el.style.backgroundColor = 'hsl(var(--primary) / 0.2)';
-          el.style.transition = 'background-color 0.5s ease-out';
+          // Apply highlight instantly (no transition)
+          el.style.transition = 'none';
+          el.style.backgroundColor = 'hsl(var(--primary) / 0.25)';
+          // After 2s, fade it out
           setTimeout(() => {
+            el.style.transition = 'background-color 1s ease-out';
             el.style.backgroundColor = '';
           }, 2000);
         }
