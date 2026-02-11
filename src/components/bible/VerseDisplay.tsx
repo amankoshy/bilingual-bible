@@ -40,10 +40,24 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
     }
   };
 
-  // Reset scroll on chapter change
+  // Scroll to target verse or reset to top on chapter change
   useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = 0;
-  }, [verses]);
+    if (!scrollRef.current) return;
+    if (navigation.verse) {
+      // Wait for render then scroll to the verse
+      setTimeout(() => {
+        const el = document.getElementById(`verse-${navigation.verse}`);
+        if (el && scrollRef.current) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          // Brief highlight
+          el.classList.add('bg-primary/10');
+          setTimeout(() => el.classList.remove('bg-primary/10'), 2000);
+        }
+      }, 100);
+    } else {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [verses, navigation.verse]);
 
   if (isLoading) {
     return (
@@ -108,7 +122,7 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
       {/* Verse Rows */}
       <div>
         {verses.map((verse) => (
-          <div key={verse.id} className="flex border-b border-border/30">
+          <div key={verse.id} id={`verse-${verse.verse_number}`} className="flex border-b border-border/30 transition-colors duration-500">
             <div className="flex-1 min-w-0 bg-[hsl(var(--english-bg))] px-2 sm:px-4 py-3">
               <p className="leading-relaxed break-words">
                 <sup className="mr-1 font-semibold text-[hsl(var(--verse-number))]">
