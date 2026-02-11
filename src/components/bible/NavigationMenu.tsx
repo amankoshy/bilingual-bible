@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ChevronLeft, BookOpen } from "lucide-react";
 import { Book, BibleNavigation } from "@/types/bible";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,14 @@ interface NavigationMenuProps {
   onClose: () => void;
 }
 
+const OT_BOOKS = [
+  "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua","Judges","Ruth",
+  "1 Samuel","2 Samuel","1 Kings","2 Kings","1 Chronicles","2 Chronicles","Ezra",
+  "Nehemiah","Esther","Job","Psalms","Proverbs","Ecclesiastes","Song of Solomon",
+  "Isaiah","Jeremiah","Lamentations","Ezekiel","Daniel","Hosea","Joel","Amos",
+  "Obadiah","Jonah","Micah","Nahum","Habakkuk","Zephaniah","Haggai","Zechariah","Malachi"
+];
+
 export function NavigationMenu({
   books,
   currentNavigation,
@@ -21,6 +30,11 @@ export function NavigationMenu({
 }: NavigationMenuProps) {
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [testament, setTestament] = useState<"old" | "new">("old");
+
+  const filteredBooks = books.filter((b) =>
+    testament === "old" ? OT_BOOKS.includes(b.name) : !OT_BOOKS.includes(b.name)
+  );
 
   const handleBookClick = (book: Book) => {
     setSelectedBook(book);
@@ -159,7 +173,15 @@ export function NavigationMenu({
           </div>
         ) : (
           <div className="flex flex-col">
-            {books.map((book) => (
+            <div className="p-3 border-b border-sidebar-border">
+              <Tabs value={testament} onValueChange={(v) => setTestament(v as "old" | "new")}>
+                <TabsList className="w-full">
+                  <TabsTrigger value="old" className="flex-1">Old Testament</TabsTrigger>
+                  <TabsTrigger value="new" className="flex-1">New Testament</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+            {filteredBooks.map((book) => (
               <button
                 key={book.name}
                 className={cn(
