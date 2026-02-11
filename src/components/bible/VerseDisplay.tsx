@@ -44,14 +44,15 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
   useEffect(() => {
     if (!scrollRef.current) return;
     if (navigation.verse) {
-      // Wait for render then scroll to the verse
       setTimeout(() => {
         const el = document.getElementById(`verse-${navigation.verse}`);
         if (el && scrollRef.current) {
           el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          // Brief highlight
-          el.classList.add('bg-primary/10');
-          setTimeout(() => el.classList.remove('bg-primary/10'), 2000);
+          el.style.backgroundColor = 'hsl(var(--primary) / 0.2)';
+          el.style.transition = 'background-color 0.5s ease-out';
+          setTimeout(() => {
+            el.style.backgroundColor = '';
+          }, 2000);
         }
       }, 100);
     } else {
