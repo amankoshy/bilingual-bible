@@ -66,7 +66,7 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
   if (isLoading) {
     return (
       <div className="flex flex-1 items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">Loading verses...</div>
+        <div className="animate-pulse text-muted-foreground" />
       </div>
     );
   }
