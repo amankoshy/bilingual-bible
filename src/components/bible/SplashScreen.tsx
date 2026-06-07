@@ -7,11 +7,11 @@ export function SplashScreen() {
   useEffect(() => {
     const fadeTimer = setTimeout(() => {
       setFading(true);
-    }, 1500);
+    }, 3000);
 
     const hideTimer = setTimeout(() => {
       setVisible(false);
-    }, 2000);
+    }, 3500);
 
     return () => {
       clearTimeout(fadeTimer);
