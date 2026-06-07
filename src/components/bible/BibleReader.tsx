@@ -60,5 +60,6 @@ export function BibleReader() {
         </SheetContent>
       </Sheet>
     </div>
+    </>
   );
 }
