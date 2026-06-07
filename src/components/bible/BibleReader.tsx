@@ -4,6 +4,7 @@ import { BibleNavigation } from "@/types/bible";
 import { Header } from "./Header";
 import { NavigationMenu } from "./NavigationMenu";
 import { VerseDisplay } from "./VerseDisplay";
+import { SplashScreen } from "./SplashScreen";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 export function BibleReader() {
@@ -28,7 +29,9 @@ export function BibleReader() {
   };
 
   return (
-    <div className="flex h-screen flex-col">
+    <>
+      <SplashScreen />
+      <div className="flex h-screen flex-col">
       <Header
         navigation={navigation}
         bookMalayalam={bookMalayalam}
@@ -57,5 +60,6 @@ export function BibleReader() {
         </SheetContent>
       </Sheet>
     </div>
+    </>
   );
 }
