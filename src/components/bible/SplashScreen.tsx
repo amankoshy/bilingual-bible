@@ -28,10 +28,13 @@ export function SplashScreen() {
     >
       <img
         src="/logo.png"
-        alt="App Logo"
-        className="mb-6 h-32 w-32 object-contain md:h-40 md:w-40"
+        alt="Bilingual Bible Logo"
+        className="mb-6 h-40 w-40 object-contain md:h-52 md:w-52"
       />
-      <p className="text-center text-lg font-bold tracking-wider text-[hsl(var(--foreground))] md:text-xl">
+      <h1 className="mb-2 text-center text-3xl font-bold tracking-wide text-[hsl(var(--foreground))] md:text-4xl">
+        BILINGUAL BIBLE
+      </h1>
+      <p className="text-center text-sm font-bold tracking-wider text-[hsl(var(--muted-foreground))] md:text-base">
         MADE BY AMAN KOSHY
       </p>
     </div>
