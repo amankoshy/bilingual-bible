@@ -30,7 +30,7 @@ export function BibleReader() {
 
   return (
     <>
-      <SplashScreen />
+      <SplashScreen ready={!booksLoading && !versesLoading} />
       <div className="flex h-screen flex-col">
       <Header
         navigation={navigation}

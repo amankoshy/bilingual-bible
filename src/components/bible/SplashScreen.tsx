@@ -1,23 +1,27 @@
 import { useState, useEffect } from "react";
 
-export function SplashScreen() {
+interface SplashScreenProps {
+  ready: boolean;
+  minDuration?: number;
+}
+
+export function SplashScreen({ ready, minDuration = 1500 }: SplashScreenProps) {
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
+  const [minElapsed, setMinElapsed] = useState(false);
 
   useEffect(() => {
-    const fadeTimer = setTimeout(() => {
+    const t = setTimeout(() => setMinElapsed(true), minDuration);
+    return () => clearTimeout(t);
+  }, [minDuration]);
+
+  useEffect(() => {
+    if (ready && minElapsed && !fading) {
       setFading(true);
-    }, 3000);
-
-    const hideTimer = setTimeout(() => {
-      setVisible(false);
-    }, 3500);
-
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(hideTimer);
-    };
-  }, []);
+      const hideTimer = setTimeout(() => setVisible(false), 500);
+      return () => clearTimeout(hideTimer);
+    }
+  }, [ready, minElapsed, fading]);
 
   if (!visible) return null;
 
