@@ -29,7 +29,9 @@ export function BibleReader() {
   };
 
   return (
-    <div className="flex h-screen flex-col">
+    <>
+      <SplashScreen />
+      <div className="flex h-screen flex-col">
       <Header
         navigation={navigation}
         bookMalayalam={bookMalayalam}
