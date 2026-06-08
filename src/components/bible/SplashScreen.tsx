@@ -5,7 +5,7 @@ interface SplashScreenProps {
   minDuration?: number;
 }
 
-export function SplashScreen({ ready, minDuration = 1500 }: SplashScreenProps) {
+export function SplashScreen({ ready, minDuration = 1000 }: SplashScreenProps) {
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
