@@ -5,7 +5,7 @@ interface SplashScreenProps {
   minDuration?: number;
 }
 
-export function SplashScreen({ ready, minDuration = 1500 }: SplashScreenProps) {
+export function SplashScreen({ ready, minDuration = 2000 }: SplashScreenProps) {
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
   const [minElapsed, setMinElapsed] = useState(false);
@@ -16,12 +16,11 @@ export function SplashScreen({ ready, minDuration = 1500 }: SplashScreenProps) {
   }, [minDuration]);
 
   useEffect(() => {
-    if (ready && minElapsed && !fading) {
-      setFading(true);
-      const hideTimer = setTimeout(() => setVisible(false), 500);
-      return () => clearTimeout(hideTimer);
-    }
-  }, [ready, minElapsed, fading]);
+    if (!ready || !minElapsed) return;
+    setFading(true);
+    const hideTimer = setTimeout(() => setVisible(false), 500);
+    return () => clearTimeout(hideTimer);
+  }, [ready, minElapsed]);
 
   if (!visible) return null;
 
