@@ -1,4 +1,4 @@
-import { Menu, Minus, Plus } from "lucide-react";
+import { Menu, Minus, Plus, BookOpen, ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleNavigation } from "@/types/bible";
 
@@ -8,6 +8,8 @@ interface HeaderProps {
   fontSize: number;
   onFontSizeChange: (size: number) => void;
   onMenuClick: () => void;
+  showMeaning: boolean;
+  onToggleMeaning: () => void;
 }
 
 export function Header({
@@ -16,10 +18,12 @@ export function Header({
   fontSize,
   onFontSizeChange,
   onMenuClick,
+  showMeaning,
+  onToggleMeaning,
 }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-card px-4 py-3 shadow-sm">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-card px-2 py-3 shadow-sm sm:px-4">
+      <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"
           size="icon"
@@ -28,17 +32,36 @@ export function Header({
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <div className="flex flex-col">
-          <h1 className="text-lg font-semibold leading-tight">
+        <div className="flex min-w-0 flex-col">
+          <h1 className="truncate text-lg font-semibold leading-tight">
             {navigation.book} {navigation.chapter}
           </h1>
-          <span className="text-sm text-muted-foreground">
+          <span className="truncate text-sm text-muted-foreground">
             {bookMalayalam} {navigation.chapter}
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onToggleMeaning}
+          className="h-8 gap-1 px-2 text-xs"
+        >
+          {showMeaning ? (
+            <>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Back to Bible</span>
+            </>
+          ) : (
+            <>
+              <BookOpen className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Meaning of the chapter</span>
+              <span className="sm:hidden">Meaning</span>
+            </>
+          )}
+        </Button>
         <Button
           variant="ghost"
           size="icon"
@@ -47,7 +70,7 @@ export function Header({
         >
           <Minus className="h-4 w-4" />
         </Button>
-        <span className="w-8 text-center text-sm text-muted-foreground">
+        <span className="w-6 text-center text-sm text-muted-foreground">
           {fontSize}
         </span>
         <Button
