@@ -15,6 +15,8 @@ interface VerseDisplayProps {
 
 export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, onNavigate }: VerseDisplayProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
 
   const currentBook = books.find((b) => b.name === navigation.book);
   const currentBookIndex = books.findIndex((b) => b.name === navigation.book);
