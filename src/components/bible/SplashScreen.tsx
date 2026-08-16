@@ -1,33 +1,15 @@
-import { useState, useEffect } from "react";
-
 interface SplashScreenProps {
-  ready: boolean;
-  minDuration?: number;
+  onEnter: () => void;
 }
 
-export function SplashScreen({ ready, minDuration = 1000 }: SplashScreenProps) {
-  const [visible, setVisible] = useState(true);
-  const [fading, setFading] = useState(false);
-  const [minElapsed, setMinElapsed] = useState(false);
-
-  useEffect(() => {
-    const t = setTimeout(() => setMinElapsed(true), minDuration);
-    return () => clearTimeout(t);
-  }, [minDuration]);
-
-  useEffect(() => {
-    if (!ready || !minElapsed) return;
-    setFading(true);
-    const hideTimer = setTimeout(() => setVisible(false), 500);
-    return () => clearTimeout(hideTimer);
-  }, [ready, minElapsed]);
-
-  if (!visible) return null;
-
+export function SplashScreen({ onEnter }: SplashScreenProps) {
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white transition-opacity duration-500"
-      style={{ opacity: fading ? 0 : 1 }}
+      role="button"
+      tabIndex={0}
+      onClick={onEnter}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onEnter()}
+      className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center bg-white"
     >
       <img
         src="/logo.png"
@@ -39,6 +21,9 @@ export function SplashScreen({ ready, minDuration = 1000 }: SplashScreenProps) {
       </h1>
       <p className="text-center text-sm font-bold tracking-wider text-[hsl(var(--muted-foreground))] md:text-base">
         MADE BY AMAN KOSHY
+      </p>
+      <p className="mt-10 animate-pulse text-center text-sm font-semibold uppercase tracking-widest text-[hsl(var(--muted-foreground))]">
+        Tap to enter bible
       </p>
     </div>
   );

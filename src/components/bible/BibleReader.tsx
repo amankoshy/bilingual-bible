@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useBooks, useVerses } from "@/hooks/useBibleData";
+import { useCommentary, pickCommentary } from "@/hooks/useCommentary";
 import { BibleNavigation } from "@/types/bible";
 import { Header } from "./Header";
 import { NavigationMenu } from "./NavigationMenu";
 import { VerseDisplay } from "./VerseDisplay";
+import { CommentaryView } from "./CommentaryView";
 import { SplashScreen } from "./SplashScreen";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
@@ -14,10 +16,21 @@ export function BibleReader() {
   });
   const [fontSize, setFontSize] = useState(18);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const [showMeaning, setShowMeaning] = useState(false);
 
   const { data: books = [], isLoading: booksLoading } = useBooks();
   const { data: verses = [], isLoading: versesLoading } = useVerses(
     navigation.book,
+    navigation.chapter
+  );
+  const { data: commentary, isLoading: commentaryLoading } = useCommentary(
+    navigation.book,
+    navigation.chapter,
+    showMeaning
+  );
+  const { chapterText, introText } = pickCommentary(
+    commentary,
     navigation.chapter
   );
 
@@ -26,40 +39,54 @@ export function BibleReader() {
 
   const handleNavigate = (nav: BibleNavigation) => {
     setNavigation(nav);
+    setShowMeaning(false);
   };
 
   return (
     <>
-      <SplashScreen ready={!booksLoading && !versesLoading} />
+      {showSplash && <SplashScreen onEnter={() => setShowSplash(false)} />}
       <div className="flex h-screen flex-col">
-      <Header
-        navigation={navigation}
-        bookMalayalam={bookMalayalam}
-        fontSize={fontSize}
-        onFontSizeChange={setFontSize}
-        onMenuClick={() => setMenuOpen(true)}
-      />
+        <Header
+          navigation={navigation}
+          bookMalayalam={bookMalayalam}
+          fontSize={fontSize}
+          onFontSizeChange={setFontSize}
+          onMenuClick={() => setMenuOpen(true)}
+          showMeaning={showMeaning}
+          onToggleMeaning={() => setShowMeaning((v) => !v)}
+        />
 
-      <VerseDisplay
-        verses={verses}
-        fontSize={fontSize}
-        isLoading={versesLoading || booksLoading}
-        navigation={navigation}
-        books={books}
-        onNavigate={handleNavigate}
-      />
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent side="left" className="w-80 p-0">
-          <NavigationMenu
-            books={books}
-            currentNavigation={navigation}
-            onNavigate={handleNavigate}
-            onClose={() => setMenuOpen(false)}
+        {showMeaning ? (
+          <CommentaryView
+            navigation={navigation}
+            fontSize={fontSize}
+            isLoading={commentaryLoading}
+            chapterText={chapterText}
+            introText={introText}
+            onBack={() => setShowMeaning(false)}
           />
-        </SheetContent>
-      </Sheet>
-    </div>
+        ) : (
+          <VerseDisplay
+            verses={verses}
+            fontSize={fontSize}
+            isLoading={versesLoading || booksLoading}
+            navigation={navigation}
+            books={books}
+            onNavigate={handleNavigate}
+          />
+        )}
+
+        <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+          <SheetContent side="left" className="w-80 p-0">
+            <NavigationMenu
+              books={books}
+              currentNavigation={navigation}
+              onNavigate={handleNavigate}
+              onClose={() => setMenuOpen(false)}
+            />
+          </SheetContent>
+        </Sheet>
+      </div>
     </>
   );
 }

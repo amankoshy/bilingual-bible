@@ -15,6 +15,8 @@ interface VerseDisplayProps {
 
 export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, onNavigate }: VerseDisplayProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
 
   const currentBook = books.find((b) => b.name === navigation.book);
   const currentBookIndex = books.findIndex((b) => b.name === navigation.book);
@@ -111,7 +113,27 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
   );
 
   return (
-    <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin" style={{ fontSize: `${fontSize}px` }}>
+    <div
+      ref={scrollRef}
+      className="flex-1 overflow-y-auto scrollbar-thin"
+      style={{ fontSize: `${fontSize}px` }}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        touchStart.current = { x: t.clientX, y: t.clientY };
+      }}
+      onTouchEnd={(e) => {
+        const start = touchStart.current;
+        if (!start) return;
+        touchStart.current = null;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - start.x;
+        const dy = t.clientY - start.y;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+        if (dx < 0 && hasNext) goToNext();
+        if (dx > 0 && hasPrev) goToPrev();
+      }}
+    >
+
       {/* Column Headers */}
       <div className="sticky top-0 z-10 flex border-b border-[hsl(var(--divider))]">
         <div className="flex-1 bg-[hsl(var(--english-bg))] py-3 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
