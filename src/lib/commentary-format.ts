@@ -26,24 +26,16 @@ export function formatCommentary(text: string): CommentaryBlock[] {
 
   if (starts.length === 0 || starts[0].index > 0) {
     const head = clean.slice(0, starts.length ? starts[0].index : clean.length).trim();
-    if (head) blocks.push({ reference: null, ...splitKeyword(head) });
+    if (head) blocks.push({ reference: null, keyword: null, body: head });
   }
 
   starts.forEach((s, i) => {
     const bodyEnd = i + 1 < starts.length ? starts[i + 1].index : clean.length;
     const body = clean.slice(s.end, bodyEnd).trim();
-    if (body) blocks.push({ reference: s.ref, ...splitKeyword(body) });
+    if (body) blocks.push({ reference: s.ref, keyword: null, body });
   });
 
   return blocks;
-}
-
-function splitKeyword(body: string): { keyword: string | null; body: string } {
-  const dot = body.indexOf(". ");
-  if (dot > 0 && dot <= 45) {
-    return { keyword: body.slice(0, dot), body: body.slice(dot + 2).trim() };
-  }
-  return { keyword: null, body };
 }
 
 /** Splits long bodies into readable paragraphs of a few sentences each. */
