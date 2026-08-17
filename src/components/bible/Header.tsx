@@ -46,6 +46,28 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        <div className="mr-1 flex items-center rounded-full border p-0.5">
+          <Button
+            variant={theme === "light" ? "secondary" : "ghost"}
+            size="icon"
+            aria-label="Light mode"
+            aria-pressed={theme === "light"}
+            onClick={() => setTheme("light")}
+            className="h-7 w-7 rounded-full"
+          >
+            <Sun className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={theme === "dark" ? "secondary" : "ghost"}
+            size="icon"
+            aria-label="Dark mode"
+            aria-pressed={theme === "dark"}
+            onClick={() => setTheme("dark")}
+            className="h-7 w-7 rounded-full"
+          >
+            <Moon className="h-4 w-4" />
+          </Button>
+        </div>
         <Button
           variant="outline"
           size="sm"
