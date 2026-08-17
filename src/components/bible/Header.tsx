@@ -1,6 +1,7 @@
-import { Menu, Minus, Plus, BookOpen, ArrowLeft } from "lucide-react";
+import { Menu, Minus, Plus, BookOpen, ArrowLeft, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleNavigation } from "@/types/bible";
+import { useTheme } from "@/hooks/useTheme";
 
 interface HeaderProps {
   navigation: BibleNavigation;
