@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface SplashScreenProps {
   ready: boolean;
@@ -13,10 +13,9 @@ export function SplashScreen({ ready, onEnter }: SplashScreenProps) {
     if (ready) onEnter();
   };
 
-  // If the user tapped before data finished loading, enter as soon as it's ready
-  if (tapped && ready) {
-    onEnter();
-  }
+  useEffect(() => {
+    if (tapped && ready) onEnter();
+  }, [tapped, ready, onEnter]);
 
   return (
     <div
