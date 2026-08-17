@@ -1,6 +1,7 @@
-import { Menu, Minus, Plus, BookOpen, ArrowLeft } from "lucide-react";
+import { Menu, Minus, Plus, BookOpen, ArrowLeft, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BibleNavigation } from "@/types/bible";
+import { useTheme } from "@/hooks/useTheme";
 
 interface HeaderProps {
   navigation: BibleNavigation;
@@ -21,6 +22,8 @@ export function Header({
   showMeaning,
   onToggleMeaning,
 }: HeaderProps) {
+  const { theme, setTheme } = useTheme();
+
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-card px-2 py-3 shadow-sm sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
@@ -43,6 +46,28 @@ export function Header({
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
+        <div className="mr-1 flex items-center rounded-full border p-0.5">
+          <Button
+            variant={theme === "light" ? "secondary" : "ghost"}
+            size="icon"
+            aria-label="Light mode"
+            aria-pressed={theme === "light"}
+            onClick={() => setTheme("light")}
+            className="h-7 w-7 rounded-full"
+          >
+            <Sun className="h-4 w-4" />
+          </Button>
+          <Button
+            variant={theme === "dark" ? "secondary" : "ghost"}
+            size="icon"
+            aria-label="Dark mode"
+            aria-pressed={theme === "dark"}
+            onClick={() => setTheme("dark")}
+            className="h-7 w-7 rounded-full"
+          >
+            <Moon className="h-4 w-4" />
+          </Button>
+        </div>
         <Button
           variant="outline"
           size="sm"

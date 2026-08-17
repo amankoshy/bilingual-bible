@@ -9,7 +9,7 @@ export function SplashScreen({ onEnter }: SplashScreenProps) {
       tabIndex={0}
       onClick={onEnter}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onEnter()}
-      className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center bg-white"
+      className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center bg-background"
     >
       <img
         src="/logo.png"
