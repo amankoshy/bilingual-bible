@@ -1,14 +1,29 @@
+import { useState } from "react";
+
 interface SplashScreenProps {
+  ready: boolean;
   onEnter: () => void;
 }
 
-export function SplashScreen({ onEnter }: SplashScreenProps) {
+export function SplashScreen({ ready, onEnter }: SplashScreenProps) {
+  const [tapped, setTapped] = useState(false);
+
+  const handleEnter = () => {
+    setTapped(true);
+    if (ready) onEnter();
+  };
+
+  // If the user tapped before data finished loading, enter as soon as it's ready
+  if (tapped && ready) {
+    onEnter();
+  }
+
   return (
     <div
       role="button"
       tabIndex={0}
-      onClick={onEnter}
-      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onEnter()}
+      onClick={handleEnter}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handleEnter()}
       className="fixed inset-0 z-[100] flex cursor-pointer flex-col items-center justify-center bg-background"
     >
       <img
@@ -23,7 +38,11 @@ export function SplashScreen({ onEnter }: SplashScreenProps) {
         MADE BY AMAN KOSHY
       </p>
       <p className="mt-10 animate-pulse text-center text-sm font-semibold uppercase tracking-widest text-[hsl(var(--muted-foreground))]">
-        Tap to enter bible
+        {tapped && !ready
+          ? "Preparing verses…"
+          : ready
+            ? "Tap to enter bible"
+            : "Loading…"}
       </p>
     </div>
   );
