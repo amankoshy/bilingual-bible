@@ -22,6 +22,8 @@ export function Header({
   showMeaning,
   onToggleMeaning,
 }: HeaderProps) {
+  const { theme, setTheme } = useTheme();
+
   return (
     <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-card px-2 py-3 shadow-sm sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
