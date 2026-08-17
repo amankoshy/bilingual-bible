@@ -44,7 +44,10 @@ export function BibleReader() {
 
   return (
     <>
-      {showSplash && <SplashScreen onEnter={() => setShowSplash(false)} />}
+      {showSplash && <SplashScreen
+          ready={!booksLoading && !versesLoading}
+          onEnter={() => setShowSplash(false)}
+        />}
       <div className="flex h-screen flex-col">
         <Header
           navigation={navigation}
