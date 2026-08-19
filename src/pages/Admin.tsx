@@ -461,7 +461,7 @@ export default function Admin() {
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Imports English Amplified Bible (.txt) and Malayalam MALOMB Bible (.db SQLite) with automatic verse matching.
+              Imports English Amplified Bible (.txt) and Malayalam Bible (.db SQLite) with automatic verse matching.
             </p>
           </CardContent>
         </Card>

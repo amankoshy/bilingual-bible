@@ -141,7 +141,7 @@ export function VerseDisplay({ verses, fontSize, isLoading, navigation, books, o
         </div>
         <div className="w-px bg-[hsl(var(--divider))]" />
         <div className="flex-1 bg-[hsl(var(--malayalam-bg))] py-3 text-center text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-          MALOMB Bible
+          Malayalam Bible
         </div>
       </div>
 
