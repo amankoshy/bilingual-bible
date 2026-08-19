@@ -95,25 +95,7 @@ export function Header({
             <Moon className="h-4 w-4" />
           </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onToggleMeaning}
-          className="h-8 gap-1 px-2 text-xs"
-        >
-          {showMeaning ? (
-            <>
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Back to Bible</span>
-            </>
-          ) : (
-            <>
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Meaning of the chapter</span>
-              <span className="sm:hidden">Meaning</span>
-            </>
-          )}
-        </Button>
+        <div className="hidden sm:block">{meaningButton}</div>
         <Button
           variant="ghost"
           size="icon"
