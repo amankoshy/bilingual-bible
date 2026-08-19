@@ -24,8 +24,30 @@ export function Header({
 }: HeaderProps) {
   const { theme, setTheme } = useTheme();
 
+  const meaningButton = (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onToggleMeaning}
+      className="h-8 gap-1 px-2 text-xs"
+    >
+      {showMeaning ? (
+        <>
+          <ArrowLeft className="h-3.5 w-3.5" />
+          Back to Bible
+        </>
+      ) : (
+        <>
+          <BookOpen className="h-3.5 w-3.5" />
+          Meaning of the chapter
+        </>
+      )}
+    </Button>
+  );
+
   return (
-    <header className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b bg-card px-2 py-3 shadow-sm sm:px-4">
+    <header className="sticky top-0 z-10 border-b bg-card shadow-sm">
+      <div className="flex items-center justify-between gap-2 px-2 py-3 sm:px-4">
       <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"
@@ -35,14 +57,19 @@ export function Header({
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <div className="flex min-w-0 flex-col">
+        <button
+          type="button"
+          onClick={onMenuClick}
+          aria-label="Choose book, chapter or verse"
+          className="flex min-w-0 flex-col rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <h1 className="truncate text-lg font-semibold leading-tight">
             {navigation.book} {navigation.chapter}
           </h1>
           <span className="truncate text-sm text-muted-foreground">
             {bookMalayalam} {navigation.chapter}
           </span>
-        </div>
+        </button>
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
@@ -68,25 +95,7 @@ export function Header({
             <Moon className="h-4 w-4" />
           </Button>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onToggleMeaning}
-          className="h-8 gap-1 px-2 text-xs"
-        >
-          {showMeaning ? (
-            <>
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Back to Bible</span>
-            </>
-          ) : (
-            <>
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Meaning of the chapter</span>
-              <span className="sm:hidden">Meaning</span>
-            </>
-          )}
-        </Button>
+        <div className="hidden sm:block">{meaningButton}</div>
         <Button
           variant="ghost"
           size="icon"
@@ -106,6 +115,11 @@ export function Header({
         >
           <Plus className="h-4 w-4" />
         </Button>
+      </div>
+      </div>
+
+      <div className="flex justify-center border-t px-2 py-2 sm:hidden">
+        {meaningButton}
       </div>
     </header>
   );
