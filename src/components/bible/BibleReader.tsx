@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useBooks, useVerses } from "@/hooks/useBibleData";
-import { useCommentary, pickCommentary } from "@/hooks/useCommentary";
+import { useCommentary } from "@/hooks/useCommentary";
 import { BibleNavigation } from "@/types/bible";
 import { Header } from "./Header";
 import { NavigationMenu } from "./NavigationMenu";
@@ -24,15 +24,11 @@ export function BibleReader() {
     navigation.book,
     navigation.chapter
   );
-  const { data: commentary, isLoading: commentaryLoading } = useCommentary(
-    navigation.book,
-    navigation.chapter,
-    showMeaning
-  );
-  const { chapterText, introText } = pickCommentary(
-    commentary,
-    navigation.chapter
-  );
+  const {
+    data: commentary,
+    isLoading: commentaryLoading,
+    error: commentaryError,
+  } = useCommentary(navigation.book, navigation.chapter, showMeaning);
 
   const currentBook = books.find((b) => b.name === navigation.book);
   const bookMalayalam = currentBook?.name_malayalam || "";
@@ -64,8 +60,9 @@ export function BibleReader() {
             navigation={navigation}
             fontSize={fontSize}
             isLoading={commentaryLoading}
-            chapterText={chapterText}
-            introText={introText}
+            text={commentary?.text || ""}
+            isIntro={!!commentary?.isIntro}
+            error={commentaryError ? (commentaryError as Error).message : undefined}
             onBack={() => setShowMeaning(false)}
           />
         ) : (
