@@ -2,9 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Verse, Book } from "@/types/bible";
 
+import booksData from "@/data/books.json";
+
+const STATIC_BOOKS = booksData as Book[];
+
+/** Book list is bundled with the app so it is available instantly. */
 export function useBooks() {
+  return { data: STATIC_BOOKS, isLoading: false };
+}
+
+export function useBooksFromDb() {
   return useQuery({
-    queryKey: ["books"],
+    queryKey: ["books-db"],
     queryFn: async (): Promise<Book[]> => {
       // Fetch all rows in pages to avoid the 1000-row default limit
       let allRows: { book: string; book_malayalam: string; book_order: number; chapter: number }[] = [];

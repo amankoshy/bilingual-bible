@@ -1,5 +1,6 @@
-import { Menu, Minus, Plus, BookOpen, ArrowLeft, Sun, Moon } from "lucide-react";
+import { Menu, Minus, Plus, BookOpen, ArrowLeft, Sun, Moon, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { BibleNavigation } from "@/types/bible";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -45,6 +46,29 @@ export function Header({
     </Button>
   );
 
+  const themeToggle = (
+    <div className="mr-1 inline-flex items-center rounded-full border p-0.5">
+      <Button variant={theme === "light" ? "secondary" : "ghost"} size="icon" aria-label="Light mode" aria-pressed={theme === "light"} onClick={() => setTheme("light")} className="h-7 w-7 rounded-full">
+        <Sun className="h-4 w-4" />
+      </Button>
+      <Button variant={theme === "dark" ? "secondary" : "ghost"} size="icon" aria-label="Dark mode" aria-pressed={theme === "dark"} onClick={() => setTheme("dark")} className="h-7 w-7 rounded-full">
+        <Moon className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
+  const fontControls = (
+    <div className="flex items-center gap-1">
+      <Button variant="ghost" size="icon" aria-label="Smaller text" onClick={() => onFontSizeChange(Math.max(12, fontSize - 2))} disabled={fontSize <= 12}>
+        <Minus className="h-4 w-4" />
+      </Button>
+      <span className="w-6 text-center text-sm text-muted-foreground">{fontSize}</span>
+      <Button variant="ghost" size="icon" aria-label="Larger text" onClick={() => onFontSizeChange(Math.min(32, fontSize + 2))} disabled={fontSize >= 32}>
+        <Plus className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
   return (
     <header className="sticky top-0 z-10 border-b bg-card shadow-sm">
       <div className="flex items-center justify-between gap-2 px-2 py-3 sm:px-4">
@@ -72,49 +96,30 @@ export function Header({
         </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1">
-        <div className="mr-1 flex items-center rounded-full border p-0.5">
-          <Button
-            variant={theme === "light" ? "secondary" : "ghost"}
-            size="icon"
-            aria-label="Light mode"
-            aria-pressed={theme === "light"}
-            onClick={() => setTheme("light")}
-            className="h-7 w-7 rounded-full"
-          >
-            <Sun className="h-4 w-4" />
-          </Button>
-          <Button
-            variant={theme === "dark" ? "secondary" : "ghost"}
-            size="icon"
-            aria-label="Dark mode"
-            aria-pressed={theme === "dark"}
-            onClick={() => setTheme("dark")}
-            className="h-7 w-7 rounded-full"
-          >
-            <Moon className="h-4 w-4" />
-          </Button>
-        </div>
-        <div className="hidden sm:block">{meaningButton}</div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onFontSizeChange(Math.max(12, fontSize - 2))}
-          disabled={fontSize <= 12}
-        >
-          <Minus className="h-4 w-4" />
-        </Button>
-        <span className="w-6 text-center text-sm text-muted-foreground">
-          {fontSize}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => onFontSizeChange(Math.min(32, fontSize + 2))}
-          disabled={fontSize >= 32}
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
+      <div className="hidden shrink-0 items-center gap-1 sm:flex">
+        {themeToggle}
+        {meaningButton}
+        {fontControls}
+      </div>
+
+      <div className="sm:hidden">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Settings">
+              <Settings className="h-5 w-5" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-56 space-y-4">
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Screen mode</p>
+              {themeToggle}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Text size</p>
+              {fontControls}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
       </div>
 
