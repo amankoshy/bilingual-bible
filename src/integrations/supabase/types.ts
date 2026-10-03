@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      commentary_paraphrase: {
+        Row: {
+          book: string
+          chapter: number
+          content: string
+          created_at: string
+        }
+        Insert: {
+          book: string
+          chapter: number
+          content: string
+          created_at?: string
+        }
+        Update: {
+          book?: string
+          chapter?: number
+          content?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
