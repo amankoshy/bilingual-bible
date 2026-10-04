@@ -70,6 +70,7 @@ Deno.serve(async (req) => {
       }),
     });
     if (!ai.ok || !ai.body) {
+      console.error("AI error", ai.status, await ai.text());
       const status = ai.status === 429 || ai.status === 402 ? ai.status : 502;
       return json({ error: status === 429 ? "Too many requests, try again shortly." : status === 402 ? "AI credits exhausted." : "Could not prepare the meaning right now." }, status);
     }
