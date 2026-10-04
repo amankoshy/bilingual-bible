@@ -25,7 +25,12 @@ export function useCommentary(book: string, chapter: number, enabled: boolean) {
       const { data, error } = await supabase.functions.invoke("paraphrase-commentary", {
         body: { book, chapter: key },
       });
-      if (error || !data?.content) throw new Error(data?.error || "Could not load the meaning");
+      if (error) {
+        const status = (error as { context?: Response }).context?.status;
+        if (status === 404) return { text: "", isIntro: false };
+        throw new Error("Could not load the meaning right now. Please try again.");
+      }
+      if (!data?.content) return { text: "", isIntro: false };
       return { text: data.content, isIntro: key === 0 };
     },
     enabled: enabled && !!book,

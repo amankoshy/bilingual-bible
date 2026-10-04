@@ -46,12 +46,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (cached) return json({ content: cached.content });
 
-    const origin = req.headers.get("origin") ?? "";
-    const base = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
-    const srcRes = await fetch(`${base}/commentary/${slugify(book)}.json`);
-    if (!srcRes.ok) return json({ error: "Commentary not found" }, 404);
-    const src = await srcRes.json();
-    const source: string = src[String(chapter)] || "";
+    const { data: srcRow } = await db
+      .from("commentary_source")
+      .select("content")
+      .eq("book", book)
+      .eq("chapter", chapter)
+      .maybeSingle();
+    const source: string = srcRow?.content || "";
     if (!source) return json({ error: "Commentary not found" }, 404);
 
     const ai = await fetch("https://ai.gateway.lovable.dev/v1/responses", {

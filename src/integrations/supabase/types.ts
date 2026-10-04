@@ -35,6 +35,24 @@ export type Database = {
         }
         Relationships: []
       }
+      commentary_source: {
+        Row: {
+          book: string
+          chapter: number
+          content: string
+        }
+        Insert: {
+          book: string
+          chapter: number
+          content: string
+        }
+        Update: {
+          book?: string
+          chapter?: number
+          content?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
