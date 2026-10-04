@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
     const reader = ai.body.getReader();
     const dec = new TextDecoder();
     let buf = "", out = "";
+    const seen: string[] = [];
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
@@ -91,10 +92,12 @@ Deno.serve(async (req) => {
         try {
           const ev = JSON.parse(d);
           if (ev.type === "response.output_text.delta") out += ev.delta;
+          else if (seen.length < 15) seen.push(d.slice(0, 300));
         } catch { /* ignore */ }
       }
     }
     out = out.trim();
+    if (!out) console.error("empty", JSON.stringify(seen));
     if (!out) return json({ error: "Could not prepare the meaning right now." }, 502);
 
     await db.from("commentary_paraphrase").upsert({ book, chapter, content: out });
