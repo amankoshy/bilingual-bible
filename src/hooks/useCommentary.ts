@@ -55,8 +55,5 @@ export function useCommentary(book: string, chapter: number, enabled: boolean) {
     retry: false,
   });
 
-  // Reset scroll-free swap: nothing needed here, setQueryData triggers rerender.
-  useEffect(() => {}, [query.data]);
-
   return query;
 }
