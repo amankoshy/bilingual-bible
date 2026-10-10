@@ -42,7 +42,7 @@ export function useCommentary(book: string, chapter: number, enabled: boolean) {
         .invoke("paraphrase-commentary", { body: { book, chapter: key } })
         .then(({ data, error }) => {
           const status = (error as { context?: Response } | null)?.context?.status;
-          if (status === 401 || status === 402 || status === 403) {
+          if (status === 401 || status === 402 || status === 403 || data?.reason === "credits") {
             paraphraseDisabled = true;
             return;
           }
