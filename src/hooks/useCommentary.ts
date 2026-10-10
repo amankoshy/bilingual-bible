@@ -4,6 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 const slugify = (book: string) =>
   book.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+let paraphraseDisabled = false;
+
 /** Shows the original commentary instantly. If a simpler paraphrase is already
  *  cached it is shown instead; otherwise it is prepared in the background and
  *  swapped in automatically the moment it is ready. */
@@ -33,16 +35,19 @@ export function useCommentary(book: string, chapter: number, enabled: boolean) {
         /* fall through */
       }
 
-      // Show the original right away; prepare the paraphrase in the background
-      // and swap it in when ready (it also gets saved for next time).
+      // Show the original right away; prepare the paraphrase in the background.
+      // If AI is unavailable (e.g. credits exhausted), stop asking this session.
+      if (paraphraseDisabled) return original;
       supabase.functions
         .invoke("paraphrase-commentary", { body: { book, chapter: key } })
         .then(({ data, error }) => {
+          const status = (error as { context?: Response } | null)?.context?.status;
+          if (status === 401 || status === 402 || status === 403) {
+            paraphraseDisabled = true;
+            return;
+          }
           if (!error && data?.content) {
-            queryClient.setQueryData(queryKey, {
-              text: data.content as string,
-              isIntro,
-            });
+            queryClient.setQueryData(queryKey, { text: data.content as string, isIntro });
           }
         })
         .catch(() => null);
